@@ -1,0 +1,20 @@
+block : (define|comment)+
+comment : NAME ":-" /.+?/ ";"
+define : NAME [left_args "," right_args] "=" expr_with_guards [WHERE block END]
+expr_with_guards : (expr guard)* expr
+left_args : NAME*
+right_args : NAME*
+expr : (pref | operator)+
+guard : "," expr ";"
+pref : NAME | "(" expr ")" | NUMBER | STRING 
+operator: OP | useroperator
+useroperator: "{" expr "}"
+
+WHERE.2: "where"
+END.2: "end"
+NAME: /[a-zA-Z_]\\w*/
+OP: "+" | "-" | "*" | "/" | "==" | ">" | "<" | "<=" | ">=" | "!=" | "neg" | "#" | "&&" | "||" | "!" 
+%import common.NUMBER
+%import common.ESCAPED_STRING -> STRING
+%import common.WS
+%ignore WS
