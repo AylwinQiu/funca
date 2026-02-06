@@ -1,0 +1,2 @@
+fib x, y =  y [lprint][fib] (x+y), x+y<100000; 0
+main = 0 [fib] 1

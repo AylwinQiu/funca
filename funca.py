@@ -1,5 +1,6 @@
 from lark import Lark, Transformer, Token
 from lupa import LuaRuntime
+import sys
 funca_syntax = """
 block : (define|comment)+
 comment : NAME ":-" /.+?/ ";"
@@ -22,12 +23,14 @@ OP: "+" | "-" | "*" | "/" | "==" | ">" | "<" | "<=" | ">=" | "!=" | "neg" | "#" 
 %import common.WS
 %ignore WS
 """
+with open("funca.ebnf", "r") as f:
+    funca_syntax = f.read()
 
 parser = Lark(funca_syntax, start="block")
 with open("test.funca", "r") as f:
     funca_code = f.read()
 tree = parser.parse(funca_code)
-print(tree.pretty())
+#print(tree.pretty())
 class Guard:
     def __init__(self, expr):
         self.expr = expr
@@ -36,7 +39,7 @@ class MyTransformer(Transformer):
         super().__init__()
         return
     def operator(self, children)->list[list[str|Token]|str]:
-        print("<operator>", children)
+        #print("<operator>", children)
         if type(children[0])==str:
             return [' '+children[0]+' ', "operator"]
         match children[0].value:
@@ -60,7 +63,7 @@ class MyTransformer(Transformer):
     def useroperator(self, children)->list[str|Token]: # return same as expr
         return children[0]
     def pref(self, children)->list[list[str|Token]]:
-        print(children)
+        #print(children)
         token = children[0]
         if type(token) == str:
             return ['(' + token +')', 'pref']
@@ -77,7 +80,7 @@ class MyTransformer(Transformer):
         left_value = "nil" if children[0][1]=="operator" else children[0][0]
         for idx in range(len(children)):
             if children[idx][1] == "operator":
-                print(left_value)
+                #print(left_value)
                 left_value = "" + children[idx][0] + "(" +\
                              left_value + ',' + \
                              ((children[idx+1][0] if children[idx+1][1]=='pref' else ' nil ') if idx<len(children)-1 else (' nil ')) + ')'
@@ -96,10 +99,10 @@ class MyTransformer(Transformer):
         if right_value!=None:
             for i in range(len(right_value)):
                 right_value_assign += f"local {right_value[i]} = __FUNCA_INDEX(__FUNCA_RIGHT, {i});\n"
-        print(">>>>>>>-", children[-2])
+        #print(">>>>>>>-", children[-1])
         ans = \
             "local " + " function " + function_name + "" + "(__FUNCA_LEFT, __FUNCA_RIGHT) " + \
-            left_value_assign+right_value_assign + (children[-2] if children[-2]!=None else  " ")+ "local __FUNCA_ANS = 0;" + children[-4] + "return __FUNCA_ANS end \n"
+            left_value_assign+right_value_assign + (children[-1] if children[-1]!=None else  " ")+ "local __FUNCA_ANS = 0;" + children[-2] + "return __FUNCA_ANS end \n"
         return ans
     def comment(self, children)->list[str]:
         return [""] # Nothing todo for comment so far.
@@ -115,7 +118,7 @@ class MyTransformer(Transformer):
     def expr_with_guards(self, children)->str:
         ans = ""
         i = 1
-        print("<expr with guard>", children, len(children))
+        #print("<expr with guard>", children, len(children))
         if len(children)==1:
             ans += "__FUNCA_ANS=" + children[0] + ";"
             return ans
@@ -130,7 +133,7 @@ class MyTransformer(Transformer):
             return ans
         
 result = MyTransformer().transform(tree)
-print(result)
+#print(result)
 
 def compiler(src_code:str):
     parser = Lark(funca_syntax, start="block")
@@ -150,4 +153,7 @@ def main(src_path:str):
     print("Lua starting....................>")
     lua.execute(lua_code)
     return
-main("./test.funca")
+
+if __name__=="__main__":
+    args = sys.argv
+    main(args[1])

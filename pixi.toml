@@ -1,0 +1,13 @@
+[workspace]
+authors = ["aylwinQ <aylwingun@outlook.com>"]
+channels = ["conda-forge"]
+name = "funca"
+platforms = ["osx-arm64"]
+version = "0.1.0"
+
+[tasks]
+
+[dependencies]
+python = "3.14.*"
+lupa = ">=2.6,<3"
+lark = ">=1.3.1,<2"

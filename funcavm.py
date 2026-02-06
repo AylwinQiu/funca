@@ -81,8 +81,8 @@ class FuncaTransformer(Transformer):
             ans += [[Ins.SET_ARGS, arg_name, -i]]
             i+=1
         # set where.
-        ans += children[-2].value
-        ans += children[-4]
+        ans += children[-1].value
+        ans += children[-2]
         ans += [[Ins.STOP_SIGN]]
         return Define(define_name, ans)
     def expr_with_guards(self, children):
@@ -97,10 +97,9 @@ class FuncaTransformer(Transformer):
             ans += children[-1].value
         return ExprWithGuards(ans)
     def left_args(self, children):
-
-        return
+        return LeftArgs(children)
     def right_args(self, children):
-        return
+        return RightArgs(children)
     def expr(self, children):
         ans = []
         for i in range(len(children)):
@@ -159,9 +158,57 @@ class StackFunctionLayer:
 class FuncaVM():
     def __init__(self):
         self.stack = [] #[<left_ans>, <right_ans>, <function>, <args:dict>]
-        self.global_funcs = {}
     def run_code(self, code, code_ptr=0):
         while code[code_ptr][0]!=Ins.STOP_SIGN:
-            # TODO
-            pass
+            if code[code_ptr][0]==Ins.LEFT:
+                code, code_ptr = self.left_ins(self, code, code_ptr)
+            if code[code_ptr][0]==Ins.RIGHT:
+                code, code_ptr = self.right_ins(self, code, code_ptr)
+            if code[code_ptr][0]==Ins.FUNC:
+                code, code_ptr = self.func_ins(self, code, code_ptr)
+            if code[code_ptr][0]==Ins.CALL:
+                code, code_ptr = self.call_ins(self, code, code_ptr)
+            if code[code_ptr][0]==Ins.SET_ARGS:
+                code, code_ptr = self.set_args_ins(self, code, code_ptr)
+            if code[code_ptr][0]==Ins.GUARD:
+                code, code_ptr = self.guard_ins(self, code, code_ptr)
+            if code[code_ptr][0]==Ins.SET_ENV:
+                code, code_ptr = self.set_env_ins(self, code, code_ptr)
             code_ptr+=1
+    def left_ins(self, code, code_ptr): # This will set the value to the left in stack.
+        self.stack[-1][0] = code[code_ptr][1]
+        return code, code_ptr
+    def right_ins(self, code, code_ptr): # This will set the value to the right in stack.
+        self.stack[-1][1] = code[code_ptr][1]
+        return code, code_ptr
+    def func_ins(self, code, code_ptr): # This will set the value to the function in stack.
+        self.stack[-1][2] = code[code_ptr][1]
+        return code, code_ptr
+    def call_ins(self, code, code_ptr): # 
+        # Copy current stack frame to new one.
+        # TODO: set the args in this frame to a blank state.
+        self.stack[-1][3] = {}
+        self.stack += [self.stack[-1]]
+        # run code by .run_code
+        if type(self.stack[-1][2])==str:
+            self.run_code(self.find_in_env(self.stack[-1][2]), 0)
+        else:
+            self.run_code(self.stack[-1][2], 0)
+        # copy the left value in this frame to last and destroy current frame.
+        self.stack[-2][code[code_ptr][1]] = self.stack[-1][0]
+        self.stack = self.stack[:-1]
+        return code, code_ptr
+    def set_args_ins(self, code, code_ptr):
+        key = code[code_ptr][1]
+        value = code[code_ptr][2]
+        self.stack[-1][3][key] = value
+        return code, code_ptr
+    def guard_ins(self, code, code_ptr):
+        # This will add Sisters of Mercy - Lucretia My Reflection
+        
+        return code, code_ptr
+    def set_env_ins(self, code, code_ptr):
+        return
+    def find_in_env(self, name:str):
+        # This function will return the value in environement.
+        return
